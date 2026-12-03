@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Photobooth Prototype</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<!-- ============================================================
+     UI AREA. Everything inside <div id="app"> is yours to redesign.
+     Each screen is one <section>. Only one is visible at a time,
+     controlled by ui.js. Keep the element IDs if you want the
+     backend connection (app.js) to keep working without changes.
+     ============================================================ -->
+<div id="app">
+
+  <section id="screen-start" class="screen active">
+    <h1>Group Photobooth</h1>
+    <input id="nameInput" type="text" placeholder="Your name" />
+    <button id="createBtn">Start a session</button>
+    <div class="divider">or</div>
+    <input id="joinCodeInput" type="text" placeholder="Enter code" maxlength="5" />
+    <button id="joinBtn">Join a session</button>
+    <div class="divider">or</div>
+    <button id="soloBtn">Solo photos</button>
+  </section>
+
+  <!-- Solo: pick how many shots, then the camera opens -->
+  <section id="screen-solo-setup" class="screen">
+    <h2>How many photos?</h2>
+    <label>Strip theme <select id="soloTheme"></select></label>
+    <!-- The theme's hand-drawn strip designs, if it has any; a design sets the number of photos -->
+    <div id="soloDesigns" class="designPicker" hidden></div>
+    <button id="soloDesignStart" hidden></button>
+    <div id="soloNormal">
+    <div class="shapePicker">
+      <button class="shapeOption selected" data-shape="square">Square</button>
+      <button class="shapeOption" data-shape="landscape">Landscape</button>
+      <button class="shapeOption" data-shape="portrait">Portrait</button>
+    </div>
+    <button class="soloShotsOption" data-shots="2">2 photos</button>
+    <button class="soloShotsOption" data-shots="4">4 photos</button>
+    <button class="soloShotsOption" data-shots="6">6 photos</button>
+    </div>
+    <button id="soloBackBtn">Back</button>
+  </section>
+
+  <section id="screen-waiting" class="screen">
+    <h2>Session code</h2>
+    <div id="sessionCode" class="code"></div>
+    <p>Share this code, or the QR code, with your friends.</p>
+    <div id="qrCode"></div>
+    <h3>Who's here</h3>
+    <ul id="participantList"></ul>
+
+    <!-- Host picks; guests only see the choice in #shotsInfo -->
+    <div id="shotsPicker" style="display:none;">
+      <h3>Photos each</h3>
+      <button class="shotsOption" data-shots="2">2</button>
+      <button class="shotsOption" data-shots="4">4</button>
+      <button class="shotsOption" data-shots="6">6</button>
+    </div>
+    <!-- Host only: photo shape for everyone -->
+    <div id="shapeHost" class="shapePicker" style="display:none;">
+      <h3>Photo shape</h3>
+      <button class="shapeOption selected" data-shape="square">Square</button>
+      <button class="shapeOption" data-shape="landscape">Landscape</button>
+      <button class="shapeOption" data-shape="portrait">Portrait</button>
+    </div>
+    <!-- Host only: strip theme for everyone (defaults to the live theme) -->
+    <label id="themePicker" style="display:none;">Strip theme <select id="themeSelect"></select></label>
+    <!-- Host only: the theme's strip designs (picking one sets the photo count) -->
+    <div id="designHost" class="designPicker" hidden></div>
+    <p id="shotsInfo"></p>
+
+    <button id="startCountdownBtn" style="display:none;">Everyone's in, start!</button>
+    <button id="leaveBtn">Leave session</button>
+  </section>
+
+  <!-- Countdown is drawn on top of the live camera, so you can pose -->
+  <section id="screen-capture" class="screen">
+    <div id="shotLabel"></div>
+    <div class="cameraRow">
+      <div class="cameraWrap">
+        <video id="cameraFeed" autoplay playsinline muted></video>
+        <img id="freezeFrame" alt="" hidden />
+        <div id="countdownNumber"></div>
+      </div>
+      <!-- one slot per shot, filled in as photos are taken -->
+      <div id="thumbs"></div>
+    </div>
+    <canvas id="captureCanvas" style="display:none;"></canvas>
+  </section>
+
+  <section id="screen-combining" class="screen">
+    <p>Putting the strip together...</p>
+  </section>
+
+  <section id="screen-done" class="screen">
+    <h2>Your strip</h2>
+    <img id="finalStrip" alt="Combined photo strip" />
+    <a id="downloadLink" download="photobooth-strip.png">Save image</a>
+    <button id="shareLinkBtn">Copy share link</button>
+    <button id="restartBtn">New session</button>
+  </section>
+
+  <p id="errorMessage" class="error"></p>
+  <div id="flash"></div>
+
+</div>
+<!-- ============================================================
+     END UI AREA
+     ============================================================ -->
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="app.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>

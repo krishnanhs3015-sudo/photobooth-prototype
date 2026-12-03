@@ -1,0 +1,120 @@
+/* style.css
+   PLACEHOLDER STYLING ONLY. This exists so the prototype is usable,
+   not as a design direction. Replace this whole file when you build
+   your real UI. Target viewport: 390px wide (see README for sizing). */
+
+/* Theme colours and font come from the live theme (see /admin); these are the fallbacks */
+:root { --bg: #111111; --ink: #ffffff; --accent: #ffd84d; --card: #222222; --title-font: inherit; }
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  display: flex;
+  justify-content: center;
+}
+
+#app {
+  width: 100%;
+  max-width: 430px;
+  min-height: 100vh;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+}
+
+.screen { display: none; flex-direction: column; gap: 12px; flex: 1; }
+.screen.active { display: flex; }
+
+h1, h2, h3 { margin: 0 0 8px 0; font-family: var(--title-font); }
+select { padding: 12px; font-size: 16px; border-radius: 8px; border: 1px solid #444; background: var(--card); color: var(--ink); }
+
+input, button {
+  padding: 12px;
+  font-size: 16px;
+  border-radius: 8px;
+  border: 1px solid #444;
+}
+
+button {
+  background: var(--accent);
+  color: var(--bg);
+  border: none;
+  cursor: pointer;
+}
+
+#leaveBtn { background: transparent; color: #aaa; border: 1px solid #444; }
+
+.divider { text-align: center; opacity: 0.5; margin: 4px 0; }
+
+.code {
+  font-size: 40px;
+  letter-spacing: 6px;
+  font-weight: bold;
+  text-align: center;
+}
+
+#qrCode { display: flex; justify-content: center; background: #fff; padding: 12px; border-radius: 8px; }
+
+#shotsPicker { display: flex; gap: 8px; flex-wrap: wrap; }
+#shotsPicker h3 { width: 100%; }
+.shotsOption { flex: 1; background: var(--card); color: var(--ink); border: 1px solid #444; }
+.shotsOption.selected, .shapeOption.selected { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+#soloBackBtn { background: transparent; color: #aaa; border: 1px solid #444; }
+
+#participantList { list-style: none; padding: 0; }
+#participantList li { padding: 8px; background: var(--card); border-radius: 6px; margin-bottom: 6px; }
+
+#screen-capture { align-items: center; justify-content: center; }
+.cameraRow { display: flex; gap: 8px; width: 100%; align-items: center; }
+.cameraWrap { position: relative; flex: 1; }
+#freezeFrame {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; border-radius: 12px; transform: scaleX(-1);
+}
+#countdownNumber.message { font-size: 40px; }
+
+/* up to 3 per column, so 6 shots become 2 columns instead of a tall stack */
+#thumbs { display: grid; grid-template-rows: repeat(3, 48px); grid-auto-flow: column; grid-auto-columns: 48px; gap: 6px; }
+#thumbs:empty { display: none; }
+.thumb { border-radius: 6px; border: 2px dashed #444; overflow: hidden; }
+.thumb img { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); animation: pop 0.3s ease-out; }
+@keyframes pop { from { transform: scaleX(-1) scale(0.4); opacity: 0; } }
+
+#flash { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 10; }
+#flash.on { animation: flash 0.4s ease-out; }
+@keyframes flash { from { opacity: 1; } to { opacity: 0; } }
+/* the live camera is cropped to the chosen photo shape, same crop as the strip */
+#cameraFeed { width: 100%; aspect-ratio: var(--shot-ratio, 1); object-fit: cover; border-radius: 12px; transform: scaleX(-1); display: block; }
+#countdownNumber {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 120px; font-weight: bold;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.6);
+}
+#shotLabel { opacity: 0.7; min-height: 20px; }
+
+#finalStrip { width: 100%; border-radius: 8px; }
+
+#downloadLink {
+  display: block;
+  text-align: center;
+  padding: 12px;
+  background: var(--accent);
+  color: var(--bg);
+  border-radius: 8px;
+  text-decoration: none;
+  font-weight: bold;
+}
+
+.error { color: #ff6b6b; text-align: center; min-height: 20px; }
+
+/* Strip designs: thumbnails in a sideways-scrolling row */
+[hidden] { display: none !important; }
+.designPicker { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+.designOption { flex: 0 0 auto; width: auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 6px; font-size: 13px; background: var(--card); color: var(--ink); border: 2px solid transparent; }
+.designOption img { height: 140px; width: auto; border-radius: 4px; }
+.designOption.selected { border-color: var(--accent); }

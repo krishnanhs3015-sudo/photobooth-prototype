@@ -1,0 +1,21 @@
+{
+  "name": "Classic",
+  "published": true,
+  "colors": {
+    "bg": "#111111",
+    "ink": "#ffffff",
+    "accent": "#ffd84d",
+    "card": "#222222"
+  },
+  "font": "",
+  "frame": {
+    "color": "#ffffff",
+    "pattern": false,
+    "footer": false,
+    "corner": false
+  },
+  "stickers": [],
+  "camera": false,
+  "schedule": null,
+  "updated": 1796311367145
+}

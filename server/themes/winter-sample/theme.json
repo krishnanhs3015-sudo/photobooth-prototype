@@ -1,0 +1,28 @@
+{
+  "name": "Winter sample",
+  "published": true,
+  "colors": {
+    "bg": "#0f2a1e",
+    "ink": "#fff8ee",
+    "accent": "#ff4d4d",
+    "card": "#1c3d2d"
+  },
+  "font": "Mountains of Christmas",
+  "frame": {
+    "color": "#c8102e",
+    "pattern": true,
+    "footer": true,
+    "corner": true
+  },
+  "stickers": [
+    "sticker-1796311367207.png",
+    "sticker-1796311367213.png",
+    "sticker-1796311367219.png"
+  ],
+  "camera": false,
+  "schedule": {
+    "start": "12-01",
+    "end": "12-31"
+  },
+  "updated": 1796311367219
+}

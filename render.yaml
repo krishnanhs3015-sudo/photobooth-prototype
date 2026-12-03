@@ -1,0 +1,11 @@
+# Render deploy settings (render.com > New > Blueprint > pick this repo)
+services:
+  - type: web
+    name: photobooth
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: ADMIN_PASSWORD
+        sync: false # Render asks you to type it when you create the service

@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Photobooth Zoom Prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday app mock-up, playful but finished
+   IDEA a retro camera: you tap it, dive into its screen, and the screen is the app
+   PICTURE the phone itself, running the prototype; the camera drawn on its first screen
+   COLOUR booth yellow ground, camera red, near-black screen, yellow as the one accent inside
+   TYPE Bowlby One (photobooth signage) + DM Sans
+   LAYOUT laptop: phone left, notes and screen jumps right; phone: phone first, notes under */
+:root{color-scheme:light dark;--bg:light-dark(#ffd84d,#17140b);--ink:light-dark(#1b1a1f,#f4ecd2);--soft:light-dark(#5b4a12,#c9bb8c);--chip:light-dark(#fff3c2,#2a2414);--line:light-dark(#1b1a1f,#4a4128)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "DM Sans",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1040px;margin:0 auto;padding:clamp(24px,4vw,56px) max(5vw,16px);display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(28px,5vw,64px);align-items:start}
+h1{font:400 clamp(32px,4.4vw,48px)/1.05 "Bowlby One",Impact,sans-serif;letter-spacing:-.01em;margin:0 0 12px;text-wrap:balance}
+.panel p{margin:0 0 18px;max-width:52ch;color:var(--soft)}
+.panel h2{font:700 17px/1.3 "DM Sans",sans-serif;margin:26px 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{min-height:44px;padding:0 16px;border-radius:999px;border:2px solid var(--line);background:var(--chip);color:var(--ink);font:500 15px "DM Sans",sans-serif;cursor:pointer}
+.chips button.cur{background:var(--ink);color:var(--bg)}
+.chips button:focus-visible,.btn:focus-visible,.cam:focus-visible{outline:3px solid #2f5bd3;outline-offset:3px}
+.spec{width:100%;border-collapse:collapse;font-size:15px}
+.spec td{padding:8px 0;border-bottom:1.5px solid color-mix(in srgb,var(--line) 25%,transparent);vertical-align:top}
+.spec td:first-child{width:9.5em;color:var(--soft);padding-right:12px}
+.note{font-size:13px;color:var(--soft);margin-top:14px}
+.phone{width:min(360px,calc(100vw - 32px));aspect-ratio:390/844;border-radius:46px;background:#0d0c0f;padding:10px;box-shadow:10px 10px 0 var(--line)}
+.stage{position:relative;width:100%;height:100%;border-radius:36px;overflow:hidden;background:#121014;color:#f4f0e8;isolation:isolate}
+.intro{position:absolute;inset:0;background:#ffd84d;display:grid;place-items:center;align-content:center;gap:26px;z-index:2;transition:background .5s}
+.intro.going{background:#121014}
+.intro.gone{visibility:hidden}
+.cam{width:88%;border:0;padding:0;background:none;cursor:pointer;transition:transform .9s cubic-bezier(.7,0,.2,1);will-change:transform}
+.cam svg{display:block;width:100%;height:auto;overflow:visible}
+.hint{font:400 22px/1.1 "Bowlby One",sans-serif;color:#1b1a1f;text-align:center;transition:opacity .25s}
+.hint small{display:block;font:500 14px "DM Sans",sans-serif;margin-top:6px;color:#5b4a12}
+.going .hint{opacity:0}
+.pulse{animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.35}}
+.app{position:absolute;inset:0;opacity:0;transform:scale(1.04);transition:opacity .35s,transform .35s;pointer-events:none}
+.app.on{opacity:1;transform:none;pointer-events:auto}
+.sb{display:flex;justify-content:space-between;align-items:center;padding:14px 26px 0;font:700 13px "DM Sans",sans-serif;height:40px}
+.scr{position:absolute;top:40px;bottom:0;left:0;right:0;padding:14px 20px 22px;display:none;flex-direction:column;gap:12px;overflow-y:auto}
+.scr.on{display:flex}
+.t{font:400 30px/1.05 "Bowlby One",sans-serif;margin:6px 0 4px;letter-spacing:-.01em}
+.t2{font:400 22px/1.1 "Bowlby One",sans-serif;margin:4px 0}
+.sub{color:#a9a1b3;font-size:14px;margin:0}
+.btn{min-height:50px;border-radius:14px;border:0;font:700 16px "DM Sans",sans-serif;background:#2a2630;color:#f4f0e8;cursor:pointer;padding:0 16px;width:100%}
+.btn.pri{background:#ffd84d;color:#1b1a1f}
+.btn.ghost{background:transparent;border:1.5px solid #3a3640;color:#bdb6c6}
+.btn:active{transform:scale(.98)}
+input{height:50px;border-radius:14px;border:1.5px solid #3a3640;background:#1b1820;color:#f4f0e8;padding:0 14px;font:16px "DM Sans",sans-serif;width:100%}
+input:focus{outline:none;border-color:#ffd84d}
+.or{display:flex;align-items:center;gap:10px;color:#6f6878;font-size:13px}
+.or::before,.or::after{content:"";flex:1;height:1px;background:#2e2a34}
+.row{display:flex;gap:8px}
+.err{color:#ff8a7a;font-size:13px;min-height:18px;margin:-6px 0 0}
+.big{display:grid;gap:10px}
+.big .btn{min-height:64px;display:flex;justify-content:space-between;align-items:center;font-size:18px}
+.big .btn span{color:#8f879a;font-weight:500;font-size:14px}
+.code{font:400 40px/1 "Bowlby One",sans-serif;letter-spacing:.12em;color:#ffd84d}
+.waitTop{display:grid;grid-template-columns:minmax(0,1fr) 92px;gap:12px;align-items:center}
+.qr{background:#fff;border-radius:12px;padding:7px;width:92px;height:92px}
+.people{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.people li{display:flex;align-items:center;gap:10px;background:#1b1820;border-radius:12px;padding:8px 10px;font-size:15px}
+.av{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:700 13px "DM Sans";color:#1b1a1f;flex:none}
+.people em{margin-left:auto;font-style:normal;color:#8f879a;font-size:13px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:#1b1820;padding:4px;border-radius:14px}
+.seg button{min-height:44px;border:0;border-radius:11px;background:none;color:#bdb6c6;font:700 16px "DM Sans";cursor:pointer}
+.seg button.on{background:#ffd84d;color:#1b1a1f}
+.lbl{font-size:13px;color:#8f879a;margin:4px 0 -4px}
+.shot{font-size:14px;color:#a9a1b3;text-align:center;min-height:20px}
+.camrow{display:flex;gap:8px;align-items:center}
+.view{position:relative;flex:1;aspect-ratio:3/4;border-radius:18px;overflow:hidden;background:#222}
+.view svg{position:absolute;inset:0;width:100%;height:100%}
+.view .me{animation:bob 2.4s ease-in-out infinite;transform-origin:60px 120px}
+.view.frozen .me{animation-play-state:paused}
+.view.frozen{outline:3px solid #fff;outline-offset:-3px}
+@keyframes bob{50%{transform:translateY(-2px) rotate(-1.5deg)}}
+.cd{position:absolute;inset:0;display:grid;place-items:center;font:400 96px/1 "Bowlby One",sans-serif;color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.35);pointer-events:none}
+.cd.msg{font-size:28px}
+.cd.tick{animation:pop .9s ease-out}
+@keyframes pop{from{transform:scale(1.5);opacity:0}25%{opacity:1}}
+.thumbs{display:grid;grid-template-rows:repeat(3,46px);grid-auto-flow:column;grid-auto-columns:46px;gap:6px}
+.thumbs i{display:block;border-radius:8px;border:2px dashed #3a3640;overflow:hidden}
+.thumbs i svg{display:block;width:100%;height:100%;animation:in .3s ease-out}
+@keyframes in{from{transform:scale(.4);opacity:0}}
+.mid{flex:1;display:grid;place-items:center;align-content:center;gap:16px;text-align:center}
+.spin{width:54px;height:54px;border-radius:50%;border:5px solid #2e2a34;border-top-color:#ffd84d;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.stripWrap{display:grid;place-items:center;padding:6px 0}
+.strip{background:#fff;padding:8px 8px 6px;border-radius:4px;display:grid;gap:5px;transform:rotate(-1.5deg);box-shadow:6px 6px 0 #000}
+.strip svg{display:block;width:100%;aspect-ratio:1}
+.strip p{margin:2px 0 0;color:#1b1a1f;font:400 11px "Bowlby One",sans-serif;text-align:center}
+.flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:5}
+.flash.on{animation:flash .45s ease-out}
+@keyframes flash{from{opacity:1}to{opacity:0}}
+.toast{position:absolute;left:50%;bottom:26px;transform:translate(-50%,20px);background:#f4f0e8;color:#1b1a1f;font:700 14px "DM Sans";padding:10px 16px;border-radius:999px;opacity:0;transition:.25s;z-index:6;white-space:nowrap}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.iconBtn{width:44px;height:44px;flex:none;border-radius:50%;border:1.5px solid #3a3640;background:#1b1820;display:grid;place-items:center;cursor:pointer}
+.filters{display:flex;gap:6px;flex-wrap:wrap}
+.filters button{min-height:40px;padding:0 14px;border-radius:999px;border:1.5px solid #3a3640;background:none;color:#bdb6c6;font:700 14px "DM Sans";cursor:pointer}
+.filters button.on{background:#f4f0e8;color:#1b1a1f;border-color:#f4f0e8}
+.f-bw svg{filter:grayscale(1) contrast(1.1)}
+.f-vintage svg{filter:sepia(.6) saturate(.8) contrast(.95) brightness(1.03)}
+.f-warm svg{filter:saturate(1.35) hue-rotate(-14deg) brightness(1.04)}
+.prompt{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:#ffd84d;color:#1b1a1f;font:700 14px "DM Sans";padding:6px 12px;border-radius:999px;white-space:nowrap;z-index:2}
+.prompt:empty{display:none}
+.flip{position:absolute;right:10px;bottom:10px;z-index:2;background:rgba(18,16,20,.7);border-color:transparent}
+.camTag{position:absolute;left:10px;bottom:16px;z-index:2;font:700 12px "DM Sans";background:rgba(18,16,20,.7);padding:4px 9px;border-radius:999px}
+.stripBox{position:relative;justify-self:center}
+.cell{all:unset;display:block;cursor:pointer;position:relative}
+.cell:focus-visible{outline:3px solid #2f5bd3}
+.stk{position:absolute;width:38px;height:38px;cursor:grab;touch-action:none;z-index:3}
+.stk svg{width:100%;height:100%;display:block;pointer-events:none}
+.tools{display:grid;gap:8px}
+.swatches{display:flex;gap:10px;flex-wrap:wrap}
+.swatches button{width:36px;height:36px;border-radius:50%;border:2px solid #3a3640;cursor:pointer}
+.swatches button.on{outline:3px solid #ffd84d;outline-offset:2px}
+.tray{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.tray button{width:44px;height:44px;border-radius:12px;border:1.5px solid #3a3640;background:#1b1820;cursor:pointer;padding:7px}
+.tray button svg{width:100%;height:100%;display:block}
+.tray .clear{width:auto;padding:0 12px;color:#bdb6c6;font:700 13px "DM Sans"}
+.sheet{position:absolute;inset:0;background:rgba(10,9,12,.6);display:none;align-items:flex-end;z-index:7}
+.sheet.on{display:flex}
+.sheet div{width:100%;background:#1b1820;border-radius:22px 22px 0 0;padding:20px;display:grid;gap:10px}
+@media(max-width:760px){.wrap{grid-template-columns:minmax(0,1fr);justify-items:center}.panel{width:100%}}
+@media(prefers-reduced-motion:reduce){.cam,.app,.intro{transition:none}.pulse,.view .me,.spin{animation:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="phone">
+    <div class="stage" id="stage">
+      <div class="app" id="app">
+        <div class="sb"><span>9:41</span><svg width="58" height="12" viewBox="0 0 58 12" aria-hidden="true"><g fill="#f4f0e8"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5" width="3" height="7" rx="1"/><rect x="10" y="2" width="3" height="10" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/><rect x="31" y="1" width="22" height="10" rx="3" fill="none" stroke="#f4f0e8" stroke-width="1.5"/><rect x="33.5" y="3.5" width="14" height="5" rx="1.5"/><rect x="54.5" y="4" width="2" height="4" rx="1"/></g></svg></div>
+
+        <section class="scr on" data-s="start">
+          <div class="head">
+            <div><h2 class="t">Photobooth</h2><p class="sub">Snap a strip together, or on your own.</p></div>
+            <button class="iconBtn" data-act="intro" aria-label="Replay the camera intro"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffd84d" stroke-width="2" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+          </div>
+          <input id="name" placeholder="Your name" value="Krish" aria-label="Your name">
+          <button class="btn pri" data-act="host">Start a group session</button>
+          <div class="or">or join one</div>
+          <div class="row"><input id="code" placeholder="K7QXP" maxlength="5" aria-label="Session code" style="text-transform:uppercase"><button class="btn" data-act="join" style="width:auto">Join</button></div>
+          <p class="err" id="err"></p>
+          <button class="btn ghost" data-act="solo">Solo photos</button>
+        </section>
+
+        <section class="scr" data-s="solo">
+          <h2 class="t">How many photos?</h2>
+          <p class="sub">3 seconds to pose before each one.</p>
+          <p class="lbl" style="margin-bottom:2px">Filter</p>
+          <div class="filters" data-filters></div>
+          <div class="big">
+            <button class="btn" data-shots="2">2 photos <span>quick</span></button>
+            <button class="btn" data-shots="4">4 photos <span>classic strip</span></button>
+            <button class="btn" data-shots="6">6 photos <span>long strip</span></button>
+          </div>
+          <button class="btn ghost" data-act="home" style="margin-top:auto">Back</button>
+        </section>
+
+        <section class="scr" data-s="waiting">
+          <div class="waitTop">
+            <div><p class="lbl">Session code</p><div class="code">K7QXP</div><p class="sub" id="waitSub">Scan or type the code to join.</p></div>
+            <svg class="qr" id="qr" viewBox="0 0 21 21" aria-label="QR code" shape-rendering="crispEdges"></svg>
+          </div>
+          <p class="lbl">Who's here</p>
+          <ul class="people" id="people"></ul>
+          <div id="picker"><p class="lbl" style="margin-bottom:6px">Photos each</p><div class="seg" id="seg"><button data-n="2">2</button><button data-n="4" class="on">4</button><button data-n="6">6</button></div>
+            <p class="lbl" style="margin:12px 0 6px">Filter for everyone</p><div class="filters" data-filters></div></div>
+          <p class="sub" id="guestInfo" hidden></p>
+          <div style="margin-top:auto;display:grid;gap:8px">
+            <button class="btn pri" data-act="go" id="goBtn">Everyone's in, start</button>
+            <button class="btn ghost" data-act="home">Leave session</button>
+          </div>
+        </section>
+
+        <section class="scr" data-s="capture">
+          <p class="shot" id="shotLbl">Photo 1 of 4</p>
+          <div class="camrow">
+            <div class="view" id="view"><div id="live"></div><div class="prompt" id="prompt"></div><div class="cd" id="cd"></div>
+              <span class="camTag" id="camTag">Front camera</span>
+              <button class="iconBtn flip" data-act="flip" aria-label="Switch camera"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f4f0e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><path d="M9.5 12.5a2.8 2.8 0 0 1 4.8-1.6M14.5 14a2.8 2.8 0 0 1-4.8 1.6"/><path d="M14.6 9.6v1.6h-1.6M9.4 17v-1.6h1.6"/></svg></button></div>
+            <div class="thumbs" id="thumbs"></div>
+          </div>
+          <p class="sub" style="text-align:center">Look here and strike a pose</p>
+        </section>
+
+        <section class="scr" data-s="combining">
+          <div class="mid"><div class="spin"></div><h2 class="t2">Putting your strip together</h2><p class="sub">Lining up everyone's photos.</p></div>
+        </section>
+
+        <section class="scr" data-s="done">
+          <h2 class="t" id="doneT" style="font-size:26px">Your strip</h2>
+          <p class="sub" id="retakeHint">Tap a photo to retake it.</p>
+          <div class="stripWrap"><div class="stripBox" id="stripBox"><div class="strip" id="strip"></div></div></div>
+          <div class="tools">
+            <p class="lbl">Frame</p>
+            <div class="swatches" id="swatches"></div>
+            <p class="lbl">Stickers, drag to place</p>
+            <div class="tray" id="tray"></div>
+          </div>
+          <button class="btn pri" data-act="save">Save image</button>
+          <button class="btn" data-act="copy" id="copyBtn">Copy share link</button>
+          <button class="btn ghost" data-act="home">New session</button>
+        </section>
+      </div>
+
+      <div class="intro" id="intro">
+        <button class="cam" id="cam" aria-label="Tap the camera to open the photobooth">
+          <svg viewBox="0 0 300 220" aria-hidden="true">
+            <ellipse cx="150" cy="212" rx="128" ry="7" fill="#000" opacity=".14"/>
+            <rect x="22" y="22" width="12" height="20" rx="3" fill="#3a3640"/><rect x="266" y="22" width="12" height="20" rx="3" fill="#3a3640"/>
+            <rect x="214" y="4" width="46" height="18" rx="6" fill="#1d1b20"/><rect x="220" y="1" width="34" height="7" rx="3" fill="#c9c4cf"/>
+            <ellipse cx="176" cy="15" rx="22" ry="8" fill="#1d1b20"/>
+            <rect x="8" y="16" width="284" height="188" rx="28" fill="#e5432d"/>
+            <path d="M8 170 h284 v6 a28 28 0 0 1 -28 28 h-228 a28 28 0 0 1 -28 -28z" fill="#b8321f"/>
+            <rect x="34" y="22" width="232" height="4" rx="2" fill="#fff" opacity=".28"/>
+            <rect x="30" y="30" width="48" height="24" rx="7" fill="#1d1b20"/><rect x="37" y="35" width="34" height="14" rx="4" fill="#3a3640"/>
+            <rect x="24" y="60" width="180" height="132" rx="14" fill="#1d1b20"/>
+            <rect id="box" x="32" y="68" width="164" height="116" rx="7" fill="#121014"/>
+            <text x="114" y="118" text-anchor="middle" font-family="Bowlby One, sans-serif" font-size="17" fill="#ffd84d">Photobooth</text>
+            <rect x="72" y="132" width="84" height="20" rx="7" fill="#ffd84d" class="pulse"/>
+            <text x="114" y="146" text-anchor="middle" font-family="DM Sans, sans-serif" font-weight="700" font-size="10" fill="#1b1a1f" class="pulse">Tap to start</text>
+            <circle cx="232" cy="74" r="8" fill="#1d1b20"/><circle cx="262" cy="74" r="8" fill="#1d1b20"/>
+            <circle cx="247" cy="124" r="30" fill="#1d1b20"/><circle cx="247" cy="124" r="12" fill="#3a3640"/>
+            <path d="M247 99 l-5 7 h10z M247 149 l-5 -7 h10z M222 124 l7 -5 v10z M272 124 l-7 -5 v10z" fill="#6f6878"/>
+            <rect x="226" y="168" width="42" height="10" rx="5" fill="#1d1b20"/>
+            <g fill="#b8321f"><rect x="282" y="70" width="4" height="70" rx="2"/></g>
+          </svg>
+        </button>
+        <div class="hint">Tap the camera<small>it zooms into the screen</small></div>
+      </div>
+      <div class="sheet" id="sheet"><div>
+        <h2 class="t2" id="sheetT">Retake photo 2?</h2>
+        <p class="sub">Only this photo changes. The rest of the strip stays.</p>
+        <button class="btn pri" data-act="retake">Retake</button>
+        <button class="btn ghost" data-act="cancel">Keep it</button>
+      </div></div>
+      <div class="flash" id="flash"></div>
+      <div class="toast" id="toast"></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h1>Tap the camera, step into its screen</h1>
+    <p>A clickable template of the photobooth. Tap the red camera and it zooms into its screen; that screen becomes the app. Every button inside works, so you can feel the whole flow before drawing it in Figma.</p>
+    <h2>Jump to a screen</h2>
+    <div class="chips" id="chips">
+      <button data-go="intro">Camera intro</button>
+      <button data-go="start">Start</button>
+      <button data-go="solo">Solo setup</button>
+      <button data-go="waiting">Waiting room</button>
+      <button data-go="capture">Capture</button>
+      <button data-go="combining">Combining</button>
+      <button data-go="done">Done</button>
+    </div>
+    <h2>Specs to copy into Figma</h2>
+    <table class="spec">
+      <tr><td>Frame</td><td>390 × 844 (iPhone 14/15)</td></tr>
+      <tr><td>Zoom</td><td>Smart Animate, 900 ms, ease in and out (cubic-bezier .7, 0, .2, 1). Scale the camera until its screen fills the frame.</td></tr>
+      <tr><td>Hand-off</td><td>As the zoom ends, the app fades in over 350 ms from 104% to 100% scale.</td></tr>
+      <tr><td>Countdown</td><td>Number pops in at 150% and settles, once a second. 5 s before the first group shot, 3 s otherwise.</td></tr>
+      <tr><td>Photo taken</td><td>White flash 450 ms, shutter sound, photo held 1 s, thumbnail pops in, "Next pose!" for 1 s.</td></tr>
+      <tr><td>Pose prompt</td><td>Yellow pill at the top of the camera view, shown for the whole countdown. During the gap: "Next: …".</td></tr>
+      <tr><td>Beeps</td><td>Short beep on 3 and 2, higher beep on 1, then the shutter.</td></tr>
+      <tr><td>Filters</td><td>Normal, B and W, Vintage, Warm. Picked before shooting (host picks for the group); applied to preview, thumbnails and strip.</td></tr>
+      <tr><td>Retake</td><td>Solo only. Tap a photo on the strip, bottom sheet asks "Retake photo 2?", one 3 s countdown, back to the strip.</td></tr>
+      <tr><td>Frame and stickers</td><td>5 frame colours as swatches; 6 stickers, tap to add, drag to move, tap again to remove.</td></tr>
+      <tr><td>Intro</td><td>Plays on the first visit only. A camera button on the start screen replays it.</td></tr>
+      <tr><td>Colours</td><td>Booth yellow #FFD84D, camera red #E5432D, screen #121014, card #1B1820</td></tr>
+      <tr><td>Type</td><td>Bowlby One for titles, DM Sans for everything else</td></tr>
+    </table>
+    <p class="note">Prototype only: the camera preview and photos are drawn stand-ins, not your real camera.</p>
+  </div>
+</div>
+
+<script>
+{
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => [...document.querySelectorAll(s)];
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const stage = $("#stage"), cam = $("#cam"), box = $("#box"), intro = $("#intro"), app = $("#app");
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const PEOPLE = [
+  { name: "Krish", skin: "#c68a5e", hair: "#1d1416", top: "#2f5bd3", tint: "#7fb2ff" },
+  { name: "Maya", skin: "#f1c6a2", hair: "#7a3b1d", top: "#e5432d", tint: "#ffb3a7" },
+  { name: "Leo", skin: "#8a5a3b", hair: "#111", top: "#17a589", tint: "#8fe3c6" },
+];
+const BG = ["#7fc8f8", "#ffb3c1", "#b8e986", "#c3a6ff", "#ffd27f", "#9fe3d6"];
+const PROMPTS = ["Big smile", "Peace sign", "Look surprised", "Go wild"]; // matches the 4 drawn poses
+const FILTERS = [["normal", "Normal"], ["bw", "B and W"], ["vintage", "Vintage"], ["warm", "Warm"]];
+const FRAMES = [["White", "#ffffff", "#1b1a1f"], ["Black", "#1b1a1f", "#f4f0e8"], ["Booth yellow", "#ffd84d", "#1b1a1f"], ["Pink", "#ffb3c8", "#1b1a1f"], ["Mint", "#9fe3c6", "#1b1a1f"]];
+const STICKERS = {
+  heart: `<path d="M20 34 C6 24 2 16 6 10 c4-6 12-5 14 2 c2-7 10-8 14-2 c4 6 0 14-14 24z" fill="#ff4d7a" stroke="#1b1a1f" stroke-width="2"/>`,
+  star: `<path d="M20 3 l5 11 12 1 -9 8 3 12 -11-6 -11 6 3-12 -9-8 12-1z" fill="#ffd84d" stroke="#1b1a1f" stroke-width="2" stroke-linejoin="round"/>`,
+  sparkle: `<path d="M20 2 C22 14 26 18 38 20 C26 22 22 26 20 38 C18 26 14 22 2 20 C14 18 18 14 20 2z" fill="#8fe3ff" stroke="#1b1a1f" stroke-width="2"/>`,
+  crown: `<path d="M5 30 L3 11 l10 8 7-12 7 12 10-8 -2 19z" fill="#ffc531" stroke="#1b1a1f" stroke-width="2" stroke-linejoin="round"/><circle cx="20" cy="22" r="2.5" fill="#e5432d"/>`,
+  smile: `<circle cx="20" cy="20" r="16" fill="#ffd84d" stroke="#1b1a1f" stroke-width="2"/><circle cx="14" cy="16" r="2.2" fill="#1b1a1f"/><circle cx="26" cy="16" r="2.2" fill="#1b1a1f"/><path d="M12 23 q8 8 16 0" stroke="#1b1a1f" stroke-width="2.4" fill="none" stroke-linecap="round"/>`,
+  bolt: `<path d="M23 2 L8 23 h10 l-4 15 L32 15 h-11z" fill="#c3a6ff" stroke="#1b1a1f" stroke-width="2" stroke-linejoin="round"/>`,
+};
+let zoomed = false, runId = 0, shots = 4, isHost = true, filter = "normal", backCam = false;
+let strip = { total: 4, people: 1, cells: [] }; // cells[row][col] = { p, pose, bg }
+let retakeAt = null;
+
+// A drawn stand-in for a photo: one person, a pose per shot
+function photo(p, pose, bgi, live) {
+  pose = pose % 4;
+  const tilt = [0, 8, -8, 4][pose];
+  const mouth = [
+    `<path d="M51 66 q9 8 18 0" stroke="#3a1a12" stroke-width="2.6" fill="none" stroke-linecap="round"/>`,
+    `<path d="M50 65 q10 10 20 0z" fill="#3a1a12"/>`,
+    `<ellipse cx="60" cy="67" rx="5" ry="6" fill="#3a1a12"/>`,
+    `<path d="M50 65 q10 10 20 0z" fill="#3a1a12"/><path d="M56 69 q4 5 8 0" fill="#e86a7a"/>`,
+  ][pose];
+  const eyes = pose === 3
+    ? `<circle cx="52" cy="54" r="2.6" fill="#1b1a1f"/><path d="M65 54 h7" stroke="#1b1a1f" stroke-width="2.4" stroke-linecap="round"/>`
+    : pose === 2
+    ? `<circle cx="52" cy="53" r="3.4" fill="#1b1a1f"/><circle cx="68" cy="53" r="3.4" fill="#1b1a1f"/>`
+    : `<circle cx="52" cy="54" r="2.6" fill="#1b1a1f"/><circle cx="68" cy="54" r="2.6" fill="#1b1a1f"/>`;
+  const arm = pose === 1
+    ? `<path d="M90 116 L100 72" stroke="${p.top}" stroke-width="12" stroke-linecap="round"/><circle cx="100" cy="66" r="7" fill="${p.skin}"/><path d="M97 60 l-3 -11 M103 60 l3 -11" stroke="${p.skin}" stroke-width="4" stroke-linecap="round"/>`
+    : pose === 3
+    ? `<path d="M28 116 L18 74 M92 116 L102 74" stroke="${p.top}" stroke-width="12" stroke-linecap="round"/><circle cx="18" cy="68" r="7" fill="${p.skin}"/><circle cx="102" cy="68" r="7" fill="${p.skin}"/>`
+    : "";
+  return `<svg viewBox="0 0 120 120" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <rect width="120" height="120" fill="${BG[bgi % BG.length]}"/>
+    <circle cx="60" cy="58" r="44" fill="#fff" opacity=".25"/>
+    <g class="${live ? "me" : ""}"><g transform="rotate(${tilt} 60 96)">
+      <path d="M18 122 Q20 86 60 84 Q100 86 102 122Z" fill="${p.top}"/>
+      <rect x="53" y="72" width="14" height="14" rx="4" fill="${p.skin}"/>
+      <circle cx="60" cy="56" r="22" fill="${p.skin}"/>
+      <path d="M37 56 a23 23 0 0 1 46 0 q-8 -10 -23 -10 q-15 0 -23 10z" fill="${p.hair}"/>
+      ${eyes}${mouth}
+      <circle cx="46" cy="63" r="3.5" fill="#ff7a7a" opacity=".35"/><circle cx="74" cy="63" r="3.5" fill="#ff7a7a" opacity=".35"/>
+    </g>${arm}</g></svg>`;
+}
+
+// The back camera sees the whole group, smaller
+function groupPhoto(pose) {
+  return `<svg viewBox="0 0 120 120" aria-hidden="true"><rect width="120" height="120" fill="${BG[(pose + 3) % BG.length]}"/>
+    ${[0, 1, 2].map((i) => `<svg x="${i * 36 - 6}" y="${i === 1 ? 26 : 34}" width="60" height="60" viewBox="0 0 120 120" overflow="visible">${photo(PEOPLE[i], pose + i, 0).replace(/<rect width="120" height="120"[^>]*\/>|<circle cx="60" cy="58" r="44"[^>]*\/>/g, "")}</svg>`).join("")}</svg>`;
+}
+
+// QR stand-in: three finder squares plus seeded dots
+{
+  let s = 7, d = "";
+  const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const finder = (x, y) => `<rect x="${x}" y="${y}" width="7" height="7"/><rect x="${x + 1}" y="${y + 1}" width="5" height="5" fill="#fff"/><rect x="${x + 2}" y="${y + 2}" width="3" height="3"/>`;
+  for (let y = 0; y < 21; y++) for (let x = 0; x < 21; x++) {
+    const inFinder = (x < 8 && y < 8) || (x > 12 && y < 8) || (x < 8 && y > 12);
+    if (!inFinder && rnd() > 0.52) d += `<rect x="${x}" y="${y}" width="1" height="1"/>`;
+  }
+  $("#qr").innerHTML = `<g fill="#121014">${d}${finder(0, 0)}${finder(14, 0)}${finder(0, 14)}</g>`;
+}
+
+// Sounds: countdown beeps and a two-click shutter
+let audio = null;
+document.addEventListener("click", () => { try { audio ??= new AudioContext(); audio.resume(); } catch {} });
+function beep(freq) {
+  if (!audio) return;
+  const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
+  o.frequency.value = freq; o.type = "sine";
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.25, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+  o.connect(g).connect(audio.destination); o.start(t); o.stop(t + 0.13);
+}
+function shutter() {
+  if (!audio) return;
+  const click = (when, vol) => {
+    const len = Math.floor(audio.sampleRate * 0.04), buf = audio.createBuffer(1, len, audio.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len) ** 4;
+    const n = audio.createBufferSource(), f = audio.createBiquadFilter(), g = audio.createGain();
+    n.buffer = buf; f.type = "bandpass"; f.frequency.value = 3500; g.gain.value = vol;
+    n.connect(f).connect(g).connect(audio.destination); n.start(when);
+    const o = audio.createOscillator(), og = audio.createGain();
+    o.frequency.setValueAtTime(180, when); o.frequency.exponentialRampToValueAtTime(60, when + 0.03);
+    og.gain.setValueAtTime(vol * 0.6, when); og.gain.exponentialRampToValueAtTime(0.001, when + 0.05);
+    o.connect(og).connect(audio.destination); o.start(when); o.stop(when + 0.06);
+  };
+  click(audio.currentTime, 1); click(audio.currentTime + 0.07, 0.7);
+}
+
+function toast(msg) {
+  const t = $("#toast"); t.textContent = msg; t.classList.add("on");
+  clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove("on"), 1800);
+}
+
+function show(name) {
+  $$(".scr").forEach((e) => e.classList.toggle("on", e.dataset.s === name));
+  $$("#chips button").forEach((b) => b.classList.toggle("cur", b.dataset.go === name));
+}
+
+function applyFilter() {
+  ["#view", "#thumbs", "#strip"].forEach((s) => { $(s).className = $(s).className.replace(/\bf-\w+/g, "").trim() + (filter === "normal" ? "" : ` f-${filter}`); });
+  $$("[data-filters] button").forEach((b) => b.classList.toggle("on", b.dataset.f === filter));
+}
+$$("[data-filters]").forEach((el) => (el.innerHTML = FILTERS.map(([k, l]) => `<button data-f="${k}">${l}</button>`).join("")));
+
+// Intro: the full zoom on the first visit, straight to the app after that
+const seen = () => { try { return localStorage.getItem("pb-intro-seen") === "1"; } catch { return false; } };
+function zoomIn() {
+  if (zoomed) return;
+  zoomed = true;
+  const s = stage.getBoundingClientRect(), c = cam.getBoundingClientRect(), b = box.getBoundingClientRect();
+  const scale = Math.max(s.width / b.width, s.height / b.height) * 1.08;
+  const tx = s.left + s.width / 2 - (b.left + b.width / 2), ty = s.top + s.height / 2 - (b.top + b.height / 2);
+  cam.style.transformOrigin = `${b.left + b.width / 2 - c.left}px ${b.top + b.height / 2 - c.top}px`;
+  cam.style.transform = `translate(${tx}px, ${ty}px) scale(${scale})`;
+  intro.classList.add("going");
+  setTimeout(() => { app.classList.add("on"); intro.classList.add("gone"); }, reduce ? 0 : 820);
+  try { localStorage.setItem("pb-intro-seen", "1"); } catch {}
+  show("start");
+}
+function resetIntro() {
+  runId++; zoomed = false;
+  app.classList.remove("on"); intro.classList.remove("going", "gone");
+  cam.style.transition = "none"; cam.style.transform = ""; void cam.offsetWidth; cam.style.transition = "";
+  $$("#chips button").forEach((b) => b.classList.toggle("cur", b.dataset.go === "intro"));
+}
+function openAppNow() { zoomed = true; intro.classList.add("going", "gone"); app.classList.add("on"); }
+
+function renderWaiting() {
+  const me = $("#name").value.trim() || "You";
+  const list = isHost ? [me, "Maya", "Leo"] : ["Maya", me, "Leo"];
+  $("#people").innerHTML = list.map((n, i) => `<li><span class="av" style="background:${PEOPLE[i].tint}"></span><span></span><em></em></li>`).join("");
+  $$("#people li").forEach((li, i) => {
+    li.children[0].textContent = list[i][0].toUpperCase();
+    li.children[1].textContent = list[i];
+    li.children[2].textContent = (isHost ? i === 0 : i === 1) ? "you" : !isHost && i === 0 ? "host" : "";
+  });
+  $("#picker").hidden = !isHost; $("#goBtn").hidden = !isHost; $("#guestInfo").hidden = isHost;
+  const fname = FILTERS.find((f) => f[0] === filter)[1];
+  $("#guestInfo").textContent = `${shots} photos each, ${fname} filter. Waiting for Maya to start…`;
+  $("#waitSub").textContent = isHost ? "Scan or type the code to join." : "You're in.";
+}
+
+function setLive(pose) {
+  $("#live").innerHTML = backCam ? groupPhoto(pose) : photo(PEOPLE[0], pose, pose, true);
+}
+
+// One shot: prompt + countdown with beeps, then flash, click, freeze. Returns false if cancelled.
+async function takeShot(id, pose, seconds) {
+  const view = $("#view"), cd = $("#cd");
+  setLive(pose);
+  $("#prompt").textContent = PROMPTS[pose % 4];
+  cd.classList.remove("msg");
+  for (let t = seconds; t > 0; t--) {
+    cd.textContent = t; cd.classList.remove("tick"); void cd.offsetWidth; cd.classList.add("tick");
+    beep(t === 1 ? 1320 : 880);
+    await sleep(1000); if (id !== runId) return false;
+  }
+  cd.textContent = ""; $("#prompt").textContent = "";
+  const f = $("#flash"); f.classList.remove("on"); void f.offsetWidth; f.classList.add("on");
+  shutter(); try { navigator.vibrate?.(80); } catch {}
+  view.classList.add("frozen");
+  await sleep(1000);
+  view.classList.remove("frozen");
+  return id === runId;
+}
+
+async function runShoot(total, people) {
+  const id = ++runId;
+  strip = { total, people, cells: [] };
+  $("#thumbs").innerHTML = "<i></i>".repeat(total);
+  $("#thumbs").hidden = false;
+  applyFilter(); show("capture");
+  for (let k = 1; k <= total; k++) {
+    $("#shotLbl").textContent = `Photo ${k} of ${total}`;
+    const pose = k - 1;
+    const ok = await takeShot(id, pose, k === 1 && people > 1 ? 5 : 3);
+    if (!ok) return;
+    $("#thumbs").children[k - 1].innerHTML = photo(PEOPLE[0], pose, pose);
+    strip.cells.push(Array.from({ length: people }, (_, c) => ({ p: c, pose: pose + c, bg: pose + c * 2 })));
+    if (k < total) {
+      const cd = $("#cd"); cd.classList.add("msg"); cd.textContent = `Next: ${PROMPTS[k % 4]}`;
+      await sleep(1000); if (id !== runId) return;
+    }
+  }
+  show("combining");
+  await sleep(1500); if (id !== runId) return;
+  $("#stripBox").querySelectorAll(".stk").forEach((s) => s.remove());
+  renderDone();
+}
+
+function renderDone() {
+  const { total, people, cells } = strip, el = $("#strip");
+  el.style.gridTemplateColumns = `repeat(${people}, minmax(0, 1fr))`;
+  el.style.width = people === 1 ? (total > 4 ? "118px" : "138px") : "264px";
+  const date = new Date().toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+  el.innerHTML = cells.flatMap((row, r) => row.map((c) =>
+    people === 1 ? `<button class="cell" data-r="${r}" aria-label="Retake photo ${r + 1}">${photo(PEOPLE[c.p], c.pose, c.bg)}</button>` : photo(PEOPLE[c.p], c.pose, c.bg)
+  )).join("") + `<p style="grid-column:1/-1">Photobooth · ${date}</p>`;
+  $("#doneT").textContent = people === 1 ? "Your strip" : "Your group strip";
+  $("#retakeHint").textContent = people === 1 ? "Tap a photo to retake it." : "Retakes are for solo strips.";
+  $("#copyBtn").textContent = "Copy share link";
+  applyFilter(); setFrame(strip.frame ?? 0);
+  show("done");
+}
+
+function setFrame(i) {
+  strip.frame = i;
+  const [, bg, ink] = FRAMES[i];
+  $("#strip").style.background = bg;
+  const cap = $("#strip p"); if (cap) cap.style.color = ink;
+  $$("#swatches button").forEach((b, j) => b.classList.toggle("on", j === i));
+}
+$("#swatches").innerHTML = FRAMES.map(([n, bg]) => `<button style="background:${bg}" aria-label="${n} frame"></button>`).join("");
+$("#swatches").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setFrame([...b.parentNode.children].indexOf(b)); });
+
+// Stickers: tap to add, drag to move, tap a placed one to remove
+$("#tray").innerHTML = Object.entries(STICKERS).map(([k, svg]) => `<button data-stk="${k}" aria-label="Add ${k} sticker"><svg viewBox="0 0 40 40">${svg}</svg></button>`).join("") + `<button class="clear" data-stk="clear">Clear</button>`;
+$("#tray").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  const boxEl = $("#stripBox");
+  if (b.dataset.stk === "clear") return boxEl.querySelectorAll(".stk").forEach((s) => s.remove());
+  const s = document.createElement("div");
+  s.className = "stk";
+  s.innerHTML = `<svg viewBox="0 0 40 40">${STICKERS[b.dataset.stk]}</svg>`;
+  const n = boxEl.querySelectorAll(".stk").length;
+  s.style.left = `${10 + ((n * 37) % Math.max(20, boxEl.clientWidth - 48))}px`;
+  s.style.top = `${16 + ((n * 61) % Math.max(20, boxEl.clientHeight - 54))}px`;
+  s.style.transform = `rotate(${((n * 23) % 40) - 20}deg)`;
+  boxEl.append(s);
+});
+$("#stripBox").addEventListener("pointerdown", (e) => {
+  const s = e.target.closest(".stk"); if (!s) return;
+  e.preventDefault(); s.setPointerCapture(e.pointerId);
+  const sx = e.clientX, sy = e.clientY, l = s.offsetLeft, t = s.offsetTop;
+  let moved = false;
+  const move = (ev) => {
+    if (Math.abs(ev.clientX - sx) + Math.abs(ev.clientY - sy) > 4) moved = true;
+    s.style.left = `${l + ev.clientX - sx}px`; s.style.top = `${t + ev.clientY - sy}px`;
+  };
+  const up = () => { s.removeEventListener("pointermove", move); s.removeEventListener("pointerup", up); if (!moved) s.remove(); };
+  s.addEventListener("pointermove", move); s.addEventListener("pointerup", up);
+});
+
+// Retake one photo (solo)
+async function retake(r) {
+  const id = ++runId;
+  $("#thumbs").hidden = true; applyFilter(); show("capture");
+  $("#shotLbl").textContent = `Retaking photo ${r + 1}`;
+  const pose = strip.cells[r][0].pose + 1; // a fresh pose so the change shows
+  if (!(await takeShot(id, pose, 3))) return;
+  strip.cells[r][0] = { p: 0, pose, bg: strip.cells[r][0].bg };
+  renderDone();
+  toast(`Photo ${r + 1} retaken`);
+}
+
+cam.addEventListener("click", zoomIn);
+
+stage.addEventListener("click", async (e) => {
+  const cell = e.target.closest(".cell");
+  if (cell) { retakeAt = Number(cell.dataset.r); $("#sheetT").textContent = `Retake photo ${retakeAt + 1}?`; $("#sheet").classList.add("on"); return; }
+  const f = e.target.closest("[data-f]");
+  if (f) { filter = f.dataset.f; applyFilter(); return; }
+  const b = e.target.closest("[data-act],[data-shots]");
+  if (!b) return;
+  if (b.dataset.shots) return runShoot(Number(b.dataset.shots), 1);
+  const act = b.dataset.act;
+  if (act === "intro") resetIntro();
+  if (act === "solo") show("solo");
+  if (act === "home") { runId++; show("start"); }
+  if (act === "host") { isHost = true; renderWaiting(); show("waiting"); }
+  if (act === "join") {
+    const code = $("#code").value.trim();
+    if (code.length !== 5) { $("#err").textContent = "Enter the 5-letter code from the host's screen."; return; }
+    $("#err").textContent = ""; isHost = false; renderWaiting(); show("waiting");
+    const id = ++runId; await sleep(4000);
+    if (id === runId && $(".scr.on").dataset.s === "waiting") runShoot(shots, 3);
+  }
+  if (act === "go") runShoot(shots, 3);
+  if (act === "flip") {
+    backCam = !backCam;
+    $("#camTag").textContent = backCam ? "Back camera" : "Front camera";
+    setLive(Math.max(0, strip.cells.length));
+    toast(backCam ? "Back camera: fit everyone in" : "Front camera");
+  }
+  if (act === "cancel") $("#sheet").classList.remove("on");
+  if (act === "retake") { $("#sheet").classList.remove("on"); retake(retakeAt); }
+  if (act === "save") toast("Saved to your photos");
+  if (act === "copy") {
+    try { await navigator.clipboard.writeText("https://photobooth.local/strip/K7QXP"); } catch {}
+    b.textContent = "Link copied";
+  }
+});
+
+$("#code").addEventListener("input", () => ($("#err").textContent = ""));
+$("#seg").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  shots = Number(b.dataset.n);
+  $$("#seg button").forEach((x) => x.classList.toggle("on", x === b));
+});
+
+$("#chips").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  const go = b.dataset.go;
+  if (go === "intro") return resetIntro();
+  runId++; openAppNow(); $("#sheet").classList.remove("on");
+  if (go === "capture") return runShoot(4, 1);
+  if (go === "done") {
+    strip = { total: 4, people: 1, cells: [0, 1, 2, 3].map((k) => [{ p: 0, pose: k, bg: k }]) };
+    return renderDone();
+  }
+  if (go === "waiting") { isHost = true; renderWaiting(); }
+  show(go);
+});
+
+applyFilter();
+if (seen()) { openAppNow(); show("start"); } else $$("#chips button")[0].classList.add("cur");
+}
+</script>
+</body>
+</html>

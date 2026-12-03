@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Photobooth Themes</title>
+<style>
+  * { box-sizing: border-box; min-width: 0; }
+  body { margin: 0; font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #f4f2ee; color: #1b1a1f; }
+  header { background: #1b1a1f; color: #fff; padding: 16px max(4vw, 16px); display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; }
+  header h1 { margin: 0; font-size: 20px; }
+  .warn { background: #ffe9a8; padding: 10px max(4vw, 16px); font-size: 14px; }
+  .live { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-left: auto; font-size: 14px; }
+  main { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 24px; padding: 24px max(4vw, 16px); max-width: 1200px; margin: 0 auto; }
+  nav button.theme { display: block; width: 100%; text-align: left; padding: 10px 12px; margin-bottom: 6px; border-radius: 10px; border: 1px solid #ddd8cf; background: #fff; cursor: pointer; font: inherit; }
+  nav button.theme.on { border-color: #1b1a1f; box-shadow: inset 0 0 0 1px #1b1a1f; }
+  nav small { display: block; color: #6b6672; font-size: 12px; }
+  .card { background: #fff; border: 1px solid #ddd8cf; border-radius: 14px; padding: 18px 20px; margin-bottom: 16px; }
+  .card h2 { margin: 0 0 4px; font-size: 16px; }
+  .card p.hint { margin: 0 0 12px; color: #6b6672; font-size: 13px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+  label { display: grid; gap: 4px; font-size: 13px; color: #4a4650; }
+  input[type=text], input[type=date], select { height: 40px; border: 1px solid #cfc9bf; border-radius: 8px; padding: 0 10px; font: 15px inherit; background: #fff; }
+  input[type=color] { width: 100%; height: 40px; border: 1px solid #cfc9bf; border-radius: 8px; padding: 2px; background: #fff; }
+  button { font: inherit; cursor: pointer; }
+  .btn { height: 40px; padding: 0 16px; border-radius: 8px; border: 1px solid #1b1a1f; background: #fff; }
+  .btn.pri { background: #1b1a1f; color: #fff; }
+  .btn.danger { border-color: #b3261e; color: #b3261e; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; }
+  .slot { border: 1px dashed #cfc9bf; border-radius: 10px; padding: 10px; display: grid; gap: 8px; align-content: start; }
+  .slot b { font-size: 14px; }
+  .slot span { font-size: 12px; color: #6b6672; }
+  .slot img { max-width: 100%; max-height: 110px; justify-self: start; background: repeating-conic-gradient(#eee 0 25%, #fff 0 50%) 0 0 / 16px 16px; border-radius: 6px; }
+  .stickers { display: flex; flex-wrap: wrap; gap: 10px; }
+  .stickers figure { margin: 0; position: relative; width: 84px; height: 84px; border: 1px solid #ddd8cf; border-radius: 10px; padding: 6px; background: repeating-conic-gradient(#eee 0 25%, #fff 0 50%) 0 0 / 16px 16px; }
+  .stickers img { width: 100%; height: 100%; object-fit: contain; }
+  .stickers button { position: absolute; top: -8px; right: -8px; width: 26px; height: 26px; border-radius: 50%; border: 0; background: #1b1a1f; color: #fff; }
+  .preview { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+  .preview img { max-width: 100%; max-height: 520px; border-radius: 6px; }
+  .appPrev { border-radius: 16px; padding: 18px; display: grid; gap: 10px; }
+  .appPrev .b { height: 40px; border-radius: 10px; display: grid; place-items: center; font-weight: 700; }
+  .msg { min-height: 20px; font-size: 14px; }
+  .msg.err { color: #b3261e; }
+  @media (max-width: 760px) { main { grid-template-columns: minmax(0, 1fr); } .preview { grid-template-columns: minmax(0, 1fr); } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Photobooth themes</h1>
+  <div class="live">
+    <span id="liveText">Loading…</span>
+    <label style="color:#ccc">Live theme
+      <select id="manual"></select>
+    </label>
+  </div>
+</header>
+<div class="warn">This page has no password: anyone on your Wi-Fi who opens /admin can change themes. Add a login before putting the app online.</div>
+
+<main>
+  <nav>
+    <div id="themeList"></div>
+    <div class="card" style="padding:12px">
+      <label>New theme <input type="text" id="newName" placeholder="Lunar New Year" maxlength="40" /></label>
+      <button class="btn pri" id="createBtn" style="margin-top:8px;width:100%">Create theme</button>
+    </div>
+  </nav>
+
+  <section id="editor" hidden>
+    <div class="card">
+      <div class="row">
+        <label style="flex:1">Name <input type="text" id="f-name" maxlength="40" /></label>
+        <label style="display:flex;align-items:center;gap:6px;height:40px"><input type="checkbox" id="f-published" /> Published</label>
+      </div>
+      <p class="hint" style="margin-top:8px">Unpublished themes are drafts: only you see them here.</p>
+    </div>
+
+    <div class="card">
+      <h2>Dates</h2>
+      <p class="hint">Goes live on its own between these days every year. The year you pick is ignored. A range can cross New Year (20 Dec to 5 Jan).</p>
+      <div class="row">
+        <label>From <input type="date" id="f-start" /></label>
+        <label>To <input type="date" id="f-end" /></label>
+        <button class="btn" id="clearDates">No dates</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>App colours and font</h2>
+      <p class="hint">Font: any Google Fonts name, e.g. "Mountains of Christmas". Leave empty for the default.</p>
+      <div class="grid">
+        <label>Background <input type="color" id="c-bg" /></label>
+        <label>Text <input type="color" id="c-ink" /></label>
+        <label>Accent (buttons) <input type="color" id="c-accent" /></label>
+        <label>Cards <input type="color" id="c-card" /></label>
+        <label>Font <input type="text" id="f-font" maxlength="40" /></label>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Strip frame</h2>
+      <p class="hint">PNG with a transparent background. Bigger files are shrunk to fit.</p>
+      <div class="grid">
+        <label>Frame colour <input type="color" id="f-frame" /></label>
+        <label>Date colour <input type="color" id="f-dateColor" /></label>
+        <label style="display:flex;align-items:center;gap:6px;height:40px;align-self:end"><input type="checkbox" id="f-showDate" /> Write today's date on the footer</label>
+      </div>
+      <p class="hint" style="margin-top:8px">The date goes in the bottom 64 px of the footer, centred, in the theme font. Keep that area clear in your footer art.</p>
+      <div class="grid" style="margin-top:12px" id="slots"></div>
+    </div>
+
+    <div class="card">
+      <h2>Strip designs <span id="designCount" style="font-weight:400;color:#6b6672"></span></h2>
+      <p class="hint">Optional. A whole strip drawn in Canva (any size, e.g. 392 × 1521), with windows where the photos go: any shape, any place, tilted is fine. Fill each window with bright green #00FF00 (decorations can sit on top) and export a normal PNG, or make the windows see-through. Add several at once, or the whole .zip Canva downloads. Each design is scaled to 392 px wide and the server finds the windows itself; one photo per window, top to bottom, up to 6. Keep the outer background solid, since windows touching the edge are ignored, and don't use #00FF00 anywhere else. Designs from every published theme are offered whatever theme is picked. Users pick one by thumbnail; no date is written on designs.</p>
+      <div class="stickers" id="designs"></div>
+      <label style="margin-top:12px">Add designs (PNGs or the Canva .zip) <input type="file" id="designFile" accept="image/png,.zip" multiple /></label>
+    </div>
+
+    <div class="card">
+      <h2>Stickers <span id="stickerCount" style="font-weight:400;color:#6b6672"></span></h2>
+      <p class="hint">512 × 512 PNG each, transparent background, about 24 px empty space around the art. Up to 12.</p>
+      <div class="stickers" id="stickers"></div>
+      <label style="margin-top:12px">Add stickers <input type="file" id="stickerFile" accept="image/png,image/jpeg,image/webp" multiple /></label>
+    </div>
+
+    <div class="card">
+      <h2>Preview</h2>
+      <div class="row" style="margin-bottom:12px">
+        <label>Photos <select id="p-shots"><option>2</option><option selected>4</option><option>6</option></select></label>
+        <label>Design <select id="p-design"></select></label>
+        <label>Shape <select id="p-shape"><option value="square">Square</option><option value="landscape">Landscape</option><option value="portrait">Portrait</option></select></label>
+        <label>People <select id="p-people"><option>1</option><option>2</option><option selected>3</option><option>5</option><option>10</option></select></label>
+        <button class="btn" id="previewBtn">Draw sample strip</button>
+      </div>
+      <div class="preview">
+        <div><img id="previewImg" alt="Sample strip in this theme" hidden /><p class="hint" id="previewSize"></p></div>
+        <div class="appPrev" id="appPrev">
+          <strong id="appPrevTitle" style="font-size:22px">Photobooth</strong>
+          <span>How the app looks in this theme</span>
+          <div class="b" id="appPrevBtn">Start a group session</div>
+          <div class="b" id="appPrevCard">Solo photos</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row">
+      <button class="btn pri" id="saveBtn">Save changes</button>
+      <button class="btn danger" id="deleteBtn">Delete theme</button>
+      <span class="msg" id="msg"></span>
+    </div>
+  </section>
+</main>
+
+<script>
+{
+const $ = (s) => document.querySelector(s);
+const SLOTS = [
+  ["pattern", "Border pattern", "256 × 256, tiles seamlessly"],
+  ["footer", "Footer banner", "1200 × 240, key art in the middle 600 px. Bottom 64 px: date"],
+  ["soloFooter", "Solo footer", "600 × 240, used whole on solo strips. Bottom 64 px: date"],
+  ["corner", "Corner piece", "160 × 160, top-left corner; mirrored for the others"],
+  ["camera", "Camera intro image", "Up to 1600 px. Used by the camera intro screen"],
+];
+let data = null, current = null;
+
+const api = async (url, opts = {}) => {
+  const res = await fetch(url, { headers: { "Content-Type": "application/json" }, ...opts, body: opts.body && JSON.stringify(opts.body) });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(json.error || "Something went wrong.");
+  return json;
+};
+const say = (text, err) => { $("#msg").textContent = text; $("#msg").className = "msg" + (err ? " err" : ""); };
+const fileUrl = (t, name) => `/themes/${encodeURIComponent(t.id)}/${encodeURIComponent(name)}?v=${t.updated}`;
+const readFile = (file) => new Promise((ok, fail) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = fail; r.readAsDataURL(file); });
+const fmtMd = (md) => new Date(2001, Number(md.slice(0, 2)) - 1, Number(md.slice(3))).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+
+async function load(selectId) {
+  data = await api("/api/admin/themes");
+  const live = data.themes.find((t) => t.id === data.live);
+  const why = { manual: "set by hand", schedule: `by date, ${live?.schedule ? fmtMd(live.schedule.start) + " to " + fmtMd(live.schedule.end) : ""}`, default: "fallback" }[data.reason];
+  $("#liveText").textContent = `Live now: ${live?.name} (${why})`;
+  const manual = $("#manual");
+  manual.innerHTML = "";
+  manual.append(new Option("Automatic (by dates)", ""));
+  data.themes.filter((t) => t.published).forEach((t) => manual.append(new Option(t.name, t.id)));
+  manual.value = data.settings.manual || "";
+
+  const list = $("#themeList");
+  list.innerHTML = "";
+  for (const t of data.themes) {
+    const b = document.createElement("button");
+    b.className = "theme" + (t.id === (selectId || current?.id) ? " on" : "");
+    b.textContent = t.name;
+    const small = document.createElement("small");
+    small.textContent = [t.id === data.live ? "Live" : "", t.published ? "Published" : "Draft", t.schedule ? `${fmtMd(t.schedule.start)} to ${fmtMd(t.schedule.end)}` : ""].filter(Boolean).join(" · ");
+    b.append(small);
+    b.onclick = () => edit(t.id);
+    list.append(b);
+  }
+  edit(selectId || current?.id || data.themes[0]?.id);
+}
+
+function edit(id) {
+  current = data.themes.find((t) => t.id === id);
+  if (!current) return;
+  document.querySelectorAll("button.theme").forEach((b, i) => b.classList.toggle("on", data.themes[i].id === id));
+  $("#editor").hidden = false;
+  $("#f-name").value = current.name;
+  $("#f-published").checked = current.published;
+  $("#f-published").disabled = current.id === "classic";
+  const year = new Date().getFullYear();
+  $("#f-start").value = current.schedule ? `${year}-${current.schedule.start}` : "";
+  $("#f-end").value = current.schedule ? `${year}-${current.schedule.end}` : "";
+  for (const k of ["bg", "ink", "accent", "card"]) $(`#c-${k}`).value = current.colors[k];
+  $("#f-font").value = current.font;
+  $("#f-frame").value = current.frame.color;
+  $("#f-dateColor").value = current.frame.dateColor;
+  $("#f-showDate").checked = current.frame.showDate;
+  $("#deleteBtn").hidden = current.id === "classic";
+
+  $("#slots").innerHTML = "";
+  for (const [slot, label, size] of SLOTS) {
+    const has = slot === "camera" ? current.camera : current.frame[slot];
+    const box = document.createElement("div");
+    box.className = "slot";
+    box.innerHTML = `<b></b><span></span>${has ? `<img alt="">` : ""}<input type="file" accept="image/png,image/jpeg,image/webp" />${has ? `<button class="btn">Remove</button>` : ""}`;
+    box.querySelector("b").textContent = label;
+    box.querySelector("span").textContent = size;
+    if (has) box.querySelector("img").src = fileUrl(current, `${slot}.png`);
+    box.querySelector("input").onchange = (e) => upload(slot, e.target.files);
+    if (has) box.querySelector("button").onclick = () => removeFile(slot);
+    $("#slots").append(box);
+  }
+
+  $("#stickers").innerHTML = "";
+  $("#stickerCount").textContent = `(${current.stickers.length} of 12)`;
+  for (const name of current.stickers) {
+    const fig = document.createElement("figure");
+    fig.innerHTML = `<img alt=""><button aria-label="Remove sticker">×</button>`;
+    fig.querySelector("img").src = fileUrl(current, name);
+    fig.querySelector("button").onclick = () => removeFile("sticker", name);
+    $("#stickers").append(fig);
+  }
+  $("#designs").innerHTML = "";
+  $("#designCount").textContent = `(${current.designs.length})`;
+  $("#p-design").innerHTML = "";
+  $("#p-design").append(new Option("Normal layout", ""));
+  current.designs.forEach((d, i) => {
+    const fig = document.createElement("figure");
+    fig.style.width = "auto";
+    fig.innerHTML = `<img alt="" style="width:auto"><button aria-label="Remove design">×</button><figcaption class="hint"></figcaption>`;
+    fig.querySelector("img").src = fileUrl(current, d.file);
+    fig.querySelector("figcaption").textContent = `${i + 1}: ${d.windows.length} photos, ${d.width} × ${d.height}${d.windows.some((w) => w.angle) ? ", tilted" : ""}`;
+    fig.querySelector("button").onclick = () => removeFile("design", d.id);
+    $("#designs").append(fig);
+    $("#p-design").append(new Option(`Design ${i + 1}`, d.id));
+  });
+  paintAppPreview();
+  $("#previewImg").hidden = true;
+  $("#previewSize").textContent = "";
+  say("");
+}
+
+function paintAppPreview() {
+  const c = { bg: $("#c-bg").value, ink: $("#c-ink").value, accent: $("#c-accent").value, card: $("#c-card").value };
+  const font = $("#f-font").value.trim();
+  if (font) {
+    const id = "font-" + font.replace(/\W/g, "");
+    if (!document.getElementById(id)) {
+      const l = document.createElement("link");
+      l.id = id; l.rel = "stylesheet";
+      l.href = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(font)}&display=swap`;
+      document.head.append(l);
+    }
+  }
+  Object.assign($("#appPrev").style, { background: c.bg, color: c.ink });
+  $("#appPrevTitle").style.fontFamily = font ? `"${font}", sans-serif` : "";
+  Object.assign($("#appPrevBtn").style, { background: c.accent, color: c.bg });
+  Object.assign($("#appPrevCard").style, { background: c.card, color: c.ink });
+}
+["#c-bg", "#c-ink", "#c-accent", "#c-card", "#f-font"].forEach((s) => $(s).addEventListener("input", paintAppPreview));
+
+// Uploads each file in turn; a failed file is reported and the rest still go up
+async function upload(slot, files) {
+  const failed = [];
+  let done = 0;
+  for (const f of files) {
+    say(`Uploading ${f.name}…`);
+    try {
+      await api(`/api/admin/themes/${current.id}/files/${slot}`, { method: "POST", body: { data: await readFile(f) } });
+      done++;
+    } catch (e) { failed.push(`${f.name}: ${e.message}`); }
+  }
+  await load(current.id);
+  say(failed.length ? `Uploaded ${done}. Failed: ${failed.join(" | ")}` : `Uploaded ${done}.`, failed.length > 0);
+}
+
+// The PNGs inside a .zip (Canva downloads a multi-page design as one), in page order
+async function unzipPngs(file) {
+  const buf = await file.arrayBuffer(), v = new DataView(buf);
+  let end = buf.byteLength - 22;
+  while (end >= 0 && v.getUint32(end, true) !== 0x06054b50) end--; // end-of-central-directory record
+  if (end < 0) throw new Error(`${file.name} isn't a zip file we can read.`);
+  const out = [];
+  for (let p = v.getUint32(end + 16, true), n = v.getUint16(end + 10, true); n--; ) {
+    const method = v.getUint16(p + 10, true), size = v.getUint32(p + 20, true), nameLen = v.getUint16(p + 28, true);
+    const name = new TextDecoder().decode(new Uint8Array(buf, p + 46, nameLen)), local = v.getUint32(p + 42, true);
+    p += 46 + nameLen + v.getUint16(p + 30, true) + v.getUint16(p + 32, true);
+    if (!/.png$/i.test(name) || name.includes("__MACOSX")) continue;
+    const start = local + 30 + v.getUint16(local + 26, true) + v.getUint16(local + 28, true);
+    let blob = new Blob([new Uint8Array(buf, start, size)]);
+    if (method === 8) blob = await new Response(blob.stream().pipeThrough(new DecompressionStream("deflate-raw"))).blob();
+    else if (method !== 0) continue;
+    out.push(new File([blob], name.split("/").pop(), { type: "image/png" }));
+  }
+  return out.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+}
+
+async function removeFile(slot, name) {
+  try {
+    await api(`/api/admin/themes/${current.id}/files/${slot}${name ? `?name=${encodeURIComponent(name)}` : ""}`, { method: "DELETE" });
+    await load(current.id);
+    say("Removed.");
+  } catch (e) { say(e.message, true); }
+}
+
+$("#designFile").onchange = async (e) => {
+  const picked = [...e.target.files];
+  e.target.value = "";
+  try {
+    const files = (await Promise.all(picked.map((f) => (/.zip$/i.test(f.name) ? unzipPngs(f) : [f])))).flat();
+    if (!files.length) return say("No PNGs found in that zip.", true);
+    upload("design", files);
+  } catch (err) { say(err.message, true); }
+};
+$("#stickerFile").onchange = (e) => { upload("sticker", e.target.files); e.target.value = ""; };
+
+$("#clearDates").onclick = () => { $("#f-start").value = ""; $("#f-end").value = ""; };
+
+$("#saveBtn").onclick = async () => {
+  const s = $("#f-start").value, e = $("#f-end").value;
+  if (!!s !== !!e) return say("Pick both dates, or neither.", true);
+  try {
+    await api(`/api/admin/themes/${current.id}`, {
+      method: "PUT",
+      body: {
+        name: $("#f-name").value,
+        published: $("#f-published").checked,
+        schedule: s ? { start: s.slice(5), end: e.slice(5) } : null,
+        colors: { bg: $("#c-bg").value, ink: $("#c-ink").value, accent: $("#c-accent").value, card: $("#c-card").value },
+        font: $("#f-font").value,
+        frame: { color: $("#f-frame").value, dateColor: $("#f-dateColor").value, showDate: $("#f-showDate").checked },
+      },
+    });
+    await load(current.id);
+    say("Saved.");
+  } catch (err) { say(err.message, true); }
+};
+
+$("#deleteBtn").onclick = async () => {
+  if (!confirm(`Delete "${current.name}" and all its images? This can't be undone.`)) return;
+  try {
+    await api(`/api/admin/themes/${current.id}`, { method: "DELETE" });
+    current = null;
+    await load();
+  } catch (e) { say(e.message, true); }
+};
+
+$("#createBtn").onclick = async () => {
+  try {
+    const t = await api("/api/admin/themes", { method: "POST", body: { name: $("#newName").value } });
+    $("#newName").value = "";
+    await load(t.id);
+    say("Created as a draft. Add artwork, then tick Published.");
+  } catch (e) { say(e.message, true); }
+};
+
+$("#manual").onchange = async (e) => {
+  try { await api("/api/admin/settings", { method: "PUT", body: { manual: e.target.value || null } }); await load(); }
+  catch (err) { say(err.message, true); }
+};
+
+$("#previewBtn").onclick = async () => {
+  say("Drawing…");
+  try {
+    const res = await fetch(`/api/admin/themes/${current.id}/preview`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ shots: Number($("#p-shots").value), people: Number($("#p-people").value), shape: $("#p-shape").value, design: $("#p-design").value }),
+    });
+    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "Could not draw the preview.");
+    const img = $("#previewImg");
+    img.src = URL.createObjectURL(await res.blob());
+    img.hidden = false;
+    img.onload = () => ($("#previewSize").textContent = `${img.naturalWidth} × ${img.naturalHeight} px. Uses saved artwork and colours; save first to see changes.`);
+    say("");
+  } catch (e) { say(e.message, true); }
+};
+
+load().catch((e) => say(e.message, true));
+}
+</script>
+</body>
+</html>
